@@ -30,9 +30,23 @@ template = template
     '<script type="speculationrules">{"prerender":[{"where":{"or":[{"href_matches":"/projects*"},{"href_matches":"/projects/*"},{"href_matches":"/resume"}]},"eagerness":"moderate"}]}</script>\n  </body>',
   );
 
+// Home page: hold the opening animation until the photo is ready, but never longer than 1.5 seconds.
+const waitForPhoto = `<script>{
+      const page = document.documentElement.classList;
+      const photo = document.querySelector('.figure img');
+      const start = () => page.remove('wait');
+      if (!photo.complete) {
+        page.add('wait');
+        photo.addEventListener('load', start);
+        photo.addEventListener('error', start);
+        setTimeout(start, 1500);
+      }
+    }</script>`;
+
 async function writePage(route, file) {
   const { html, head } = render(route, siteUrl);
-  const page = template.replace('<!--head-->', () => head).replace('<!--app-->', () => html);
+  let page = template.replace('<!--head-->', () => head).replace('<!--app-->', () => html);
+  if (route === '/') page = page.replace('</body>', () => `${waitForPhoto}\n  </body>`);
   await mkdir(path.dirname(file), { recursive: true });
   await writeFile(file, page);
   console.log(`${route.padEnd(30)} ${(gzipSync(page).length / 1024).toFixed(1)} KB gzipped`);

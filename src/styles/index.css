@@ -96,10 +96,17 @@ header nav a[aria-current]::after { transform: none; }
 .figure canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hero:not(.photo) .figure img { clip-path: inset(0 0 100% 0); }
 .name { position: absolute; inset: auto 0 0; padding: 0 0.055em 0.035em 0; font: 700 min(21.7cqw, 50cqh) / 0.74 var(--sans); letter-spacing: -0.055em; text-align: center; white-space: nowrap; color: var(--name); transition: color 0.5s 0.2s; pointer-events: none; }
-.name span { display: inline-block; animation: rise 0.8s var(--ease) calc(var(--i) * 35ms) backwards; }
+.name span { display: inline-block; animation: rise 0.8s var(--ease) calc(0.6s + var(--i) * 55ms) backwards; }
 .hero h1 { position: absolute; z-index: 2; left: var(--edge); top: clamp(22px, 4.6svh, 52px); width: min(30vw, 460px); font-size: clamp(34px, min(3.9vw, 7.4svh), 64px); line-height: 1; letter-spacing: -0.03em; }
 .hero h1 span { display: block; }
 .hero h1 .sans { margin-top: 0.3em; font: 700 0.82em/1.05 var(--sans); letter-spacing: -0.05em; }
+/* Opening order: 1. photo, 2. name (.name span), 3. headline, 4. Explore My Work and the badge. */
+.figure img { --from-y: 7%; animation: arrive 0.8s var(--ease) backwards; }
+.hero h1 span { animation: arrive 0.7s var(--ease) 1.6s backwards; }
+.hero h1 .sans { animation-delay: 1.8s; }
+.intro, .badge { animation: arrive 0.7s var(--ease) 2.4s backwards; }
+/* "wait" is on the page until the photo has loaded (see scripts/prerender.js). */
+.wait .hero :is(.figure img, .name span, h1 span, .intro, .badge) { animation-play-state: paused; }
 /* The badge gets smaller when there is little room between the headline and the big name. */
 .badge { --top: calc(clamp(22px, 4.6svh, 52px) + min(17.5vw, 33svh)); --name-top: calc(100svh - var(--bar) - 58px - 0.735 * min(21.7vw, 50svh - 63px)); position: absolute; z-index: 3; left: var(--edge); top: var(--top); width: min(clamp(96px, 16svh, 128px), var(--name-top) - var(--top) - 16px); }
 .badge svg { width: 100%; }
@@ -289,7 +296,8 @@ footer a { display: inline-flex; align-items: center; min-height: 44px; font-siz
 
 /* ---------- motion ---------- */
 @keyframes spread { from { clip-path: circle(0 at 82% 100%); } to { clip-path: circle(150% at 82% 100%); } }
-@keyframes rise { from { transform: translateY(45%); } }
+@keyframes rise { from { transform: translateY(115%); } }
+@keyframes arrive { from { opacity: 0; transform: translateY(var(--from-y, 22px)); } }
 @keyframes spin { to { transform: rotate(1turn); } }
 @keyframes beat { 0% { box-shadow: 0 0 0 0 rgb(169 87 59 / 0.6); } 80%, 100% { box-shadow: 0 0 0 13px rgb(169 87 59 / 0); } }
 @keyframes fill { from { transform: scaleX(0); } }
