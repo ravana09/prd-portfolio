@@ -1,4 +1,4 @@
-import nodemailer from 'nodemailer';
+// Works the same on Vercel, Cloudflare and the dev server. Each one passes in its own mailer.
 
 const LIMITS = { name: 80, email: 160, message: 4000 };
 const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/;
@@ -44,22 +44,8 @@ function sameSite(headers) {
   }
 }
 
-let transport;
-function getTransport(env) {
-  const port = Number(env.SMTP_PORT || 465);
-  transport ??= nodemailer.createTransport({
-    host: env.SMTP_HOST || 'smtp.gmail.com',
-    port,
-    secure: port === 465,
-    auth: { user: env.SMTP_USER, pass: env.SMTP_PASS },
-    connectionTimeout: 8000,
-    greetingTimeout: 8000,
-    socketTimeout: 10000,
-  });
-  return transport;
-}
-
-export async function handleContact({ method, headers = {}, body, ip = 'unknown' }, env = process.env, mailer) {
+// mailer is anything with sendMail({ from, to, replyTo, subject, text }), like a nodemailer transport.
+export async function handleContact({ method, headers = {}, body, ip = 'unknown' }, env, mailer) {
   if (method !== 'POST') return { status: 405, json: { error: 'Use POST.' } };
   if (!sameSite(headers)) return { status: 403, json: { error: 'This form only works on the portfolio site.' } };
   // People never see the "company" field. If it is filled in, a bot did it: say OK and send nothing.
@@ -68,13 +54,13 @@ export async function handleContact({ method, headers = {}, body, ip = 'unknown'
   const { data, errors, ok } = validate(body);
   if (!ok) return { status: 422, json: { errors } };
   if (tooMany(ip)) return { status: 429, json: { error: 'That is a lot of messages. Please try again in 10 minutes.' } };
-  if (!mailer && !(env.SMTP_USER && env.SMTP_PASS)) {
+  if (!mailer || !(env?.SMTP_USER && env?.SMTP_PASS)) {
     console.error('Contact form: SMTP_USER and SMTP_PASS are not set.');
     return { status: 503, json: { error: 'The form is not set up yet.' } };
   }
 
   try {
-    await (mailer ?? getTransport(env)).sendMail({
+    await mailer.sendMail({
       from: { name: 'Portfolio contact form', address: env.SMTP_USER },
       to: env.CONTACT_TO || env.SMTP_USER,
       replyTo: { name: data.name, address: data.email },

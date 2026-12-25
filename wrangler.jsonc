@@ -1,14 +1,22 @@
 {
-  // Cloudflare serves the finished pages in dist as static files. No Worker code runs.
+  // Cloudflare serves the prerendered pages in dist, and runs worker/index.js for /api/* only.
   // Having this file stops "wrangler deploy" from rewriting the Vite config on its own.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "prd-portfolio",
+  "main": "worker/index.js",
   "compatibility_date": "2026-12-17",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
+    // Only the contact form needs code. Everything else is a plain file.
+    "run_worker_first": ["/api/*"],
     // Every page is prerendered, so unknown addresses get the real 404 page, not the home page.
     "not_found_handling": "404-page",
     // Same as "trailingSlash": false in vercel.json.
     "html_handling": "drop-trailing-slash"
-  }
+  },
+  // SMTP_USER, SMTP_PASS and the other mail settings are set in the Cloudflare dashboard.
+  // This keeps them when a new version is deployed.
+  "keep_vars": true,
+  "observability": { "enabled": true }
 }

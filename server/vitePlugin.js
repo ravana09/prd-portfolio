@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { loadEnv } from 'vite';
 import { handleContact } from './contact.js';
+import { nodeMailer } from './nodeMailer.js';
 
 const MAX_BYTES = 20_000;
 
@@ -24,7 +25,7 @@ export function contactApi() {
   const use = (server) => {
     server.middlewares.use('/api/contact', async (req, res) => {
       const body = req.method === 'POST' ? await readJson(req) : null;
-      const { status, json } = await handleContact({ method: req.method, headers: req.headers, body, ip: req.socket.remoteAddress }, env);
+      const { status, json } = await handleContact({ method: req.method, headers: req.headers, body, ip: req.socket.remoteAddress }, env, nodeMailer(env));
       res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(json));
     });
   };
